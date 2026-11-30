@@ -4,23 +4,71 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行： Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+  # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行： Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`： EHWL8E5CXP8QM
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）： HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-11-30T14:31:50.810000+00:00 2026/11/30/[$LATEST]98d5f00d9ffb45ceb439a014f9cc47c0 Using model: us.amazon.nova-lite-v1:0
+2026-11-30T14:31:54.195000+00:00 2026/11/30/[$LATEST]98d5f00d9ffb45ceb439a014f9cc47c0 Bedrock response: {"output": {"message": {"content": [{"text": "Hello! How can I assist you today? If you have any questions or need help with something, feel free to let me know."}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 4, "outputTokens": 28, "totalTokens": 32, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-11-30T14:31:54.206000+00:00 2026/11/30/[$LATEST]98d5f00d9ffb45ceb439a014f9cc47c0 REPORT RequestId: 46a69667-c342-480f-b748-3edf4c296b37     Duration: 5148.78 ms    Billed Duration: 5518 ms Memory Size: 128 MB     Max Memory Used: 92 MB  Init Duration: 368.76 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問： planを見ることで実際に適用する前にどのリソースが作成されるかを確認できるのは便利だと感じました。Lambdaのログから、モデルが正しく呼び出されていることが確認でき、APIのレスポンスも期待通りでした。ログインせずにアクセスした場合に401エラーが返ることも確認でき、セキュリティが適切に機能していることがわかりました。
 
 ## 宿題
 

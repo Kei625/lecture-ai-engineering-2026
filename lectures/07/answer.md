@@ -74,11 +74,26 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：演習 STEP 1〜5 を実施し、初回デプロイ・ログイン後の動作・ログを確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - **動作**：2026-11-30 14:31:50〜54（UTC）にリクエストを処理。モデルは `us.amazon.nova-lite-v1:0`。トークン数は入力 4・出力 28（合計 32）。実行時間は 5148.78 ms（課金 5518 ms、コールドスタート Init 368.76 ms）、メモリ使用量は 128 MB 中 92 MB。
+  - **公開範囲**：画面の URL（CloudFront）は誰でも開ける。API（POST /chat）は Cognito のトークンが必要で、ログイン前は 401。サインアップは無効（`allow_admin_create_user_only = true`）で、`allowed_emails` に書いたアドレスだけがログインできる。ログインしないと、チャット（API 呼び出し・回答の生成）ができない。
+  - **構成**：
+    - 画面の配信：`aws_cloudfront_distribution.website`、`aws_cloudfront_origin_access_control.website`
+    - 画面ファイルの保存：`aws_s3_bucket.website`、`aws_s3_bucket_policy`・`public_access_block`・`cors_configuration`、`aws_s3_object.frontend` / `index_html` / `config_js`
+    - 利用者の認証：`aws_cognito_user_pool.chatbot`、`aws_cognito_user_pool_client.chatbot`、`aws_cognito_user.allowed`
+    - API の入口：`aws_api_gateway_rest_api.chatbot`、`resource.chat`、`authorizer.cognito`、`method` / `integration`（POST・OPTIONS）、`gateway_response.cors`、`deployment.chatbot`、`stage.prod`、`aws_lambda_permission.api_gateway`
+    - アプリの処理：`aws_lambda_function.chat`、`aws_iam_role.chat_lambda`、`aws_iam_role_policy_attachment.chat_lambda_basic`
+    - 回答の生成：`aws_iam_role_policy.chat_lambda_bedrock`（共有 Bedrock ロールの AssumeRole 権限）と Lambda の環境変数 `MODEL_ID`
+    - ログ：`aws_cloudwatch_log_group.chat_lambda`
+  - **月額試算**：
+    - 前提：利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回/月。Nova Lite の単価は入力 $0.06 / 100 万トークン、出力 $0.24 / 100 万トークン。
+    - ログの値（入力 4・出力 28）の場合：20,000 ×（4 × $0.06 + 28 × $0.24）/ 100 万 ≒ **$0.14/月**
+    - 会話を続けて入力が増える場合（入力 500・出力 300 と仮定）：20,000 ×（500 × $0.06 + 300 × $0.24）/ 100 万 ≒ **$2.04/月**
+    - Lambda・API Gateway・CloudFront・S3・CloudWatch Logs の料金は別途かかる（無料利用枠を引く前の金額で、無料枠の条件は別に確認する）。
+- AI ツールを使った箇所と、自分で確かめた範囲： ログから動作や公開範囲、構成の情報を探しまとめるのにAIツールを使用した。Nova Lite の単価や月額試算の計算、気づき・疑問は自分で行った。
+- 気づき・疑問：ログの時刻を見ると、Using model が 50.81 秒、Bedrock response が 54.19 秒です。約 5.1 秒の実行のうち、約 3.4 秒が Bedrock の応答待ちであることがログより分かった。今回はNova Lite での応答時間でしたが、より大きなモデルでは応答時間が長くなる可能性があるため、ユーザー体験を考慮して応答時間の改善や非同期処理の検討が必要かもしれない。
 
 ### 実装 の記録
 

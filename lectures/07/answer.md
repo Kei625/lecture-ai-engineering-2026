@@ -74,7 +74,7 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎
+- どこまで進んだか：実装
 - やったこと：演習 STEP 1〜5 を実施し、初回デプロイ・ログイン後の動作・ログを確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
   - **動作**：2026-11-30 14:31:50〜54（UTC）にリクエストを処理。モデルは `us.amazon.nova-lite-v1:0`。トークン数は入力 4・出力 28（合計 32）。実行時間は 5148.78 ms（課金 5518 ms、コールドスタート Init 368.76 ms）、メモリ使用量は 128 MB 中 92 MB。
@@ -99,10 +99,50 @@
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：aws_lambda_function.chat の環境変数 MODEL_ID （"us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"）、~ update in-place 
+- plan の差分（最後の行と、変わるリソース）：Plan: 0 to add, 1 to change, 0 to destroy.
+aws_lambda_function.chat（update in-place）
+  ~ "MODEL_ID" = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
+- 変更の前後の結果（同じ質問での違い）：質問：Terraform の plan と apply の違いを、ちょうど 3 行の箇条書きで説明してください。各行は 40 文字以内にしてください。
+"us.amazon.nova-micro-v1:0"：
+
+```text
+2026-12-02T06:11:59.452000+00:00 2026/12/02/[$LATEST]9753b13aedbd459ca2c1873718dbf3e9 Using model: us.amazon.nova-micro-v1:0
+2026-12-02T06:12:02.129000+00:00 2026/12/02/[$LATEST]9753b13aedbd459ca2c1873718dbf3e9 Bedrock response: {"output": {"message": {"content": [{"text": "* `terraform plan` は変更をプレビュー。\n* `terraform apply` は計画を実際の変更に適用。\n* 両者でリソースの管理を効率化。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 39, "outputTokens": 45, "totalTokens": 84, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-02T06:12:02.132000+00:00 2026/12/02/[$LATEST]9753b13aedbd459ca2c1873718dbf3e9 REPORT RequestId: de4e719e-13e7-4f5a-b7a9-5d9051e0083a    Duration: 4475.77 ms    Billed Duration: 4819 ms        Memory Size: 128 MB     Max Memory Used: 92 MB  Init Duration: 342.56 ms
+```
+
+  - 回答：3 行・各 40 文字以内の条件は守れた。1・2 行目は正しいが、3 行目「両者でリソースの管理を効率化」は違いの説明になっておらず、行数を埋める内容だった。
+  - トークン数は入力 39・出力 45、stopReason は `end_turn`。
+  - Duration 4475.77 ms はコールドスタート（Init 342.56 ms）で、最初に自分のアカウントで Bedrock を呼んで `ThrottlingException` になり、共有の Bedrock ロールに切り替えた時間（約 1.45 秒）も含む。切り替えてから `Bedrock response` までは約 1.2 秒。
+  - 推論の月額（20,000 回/月、この 1 回の量）：20,000 ×（39 × $0.035 + 45 × $0.14）/ 100 万 ≒ $0.15/月
+
+"us.amazon.nova-lite-v1:0"（戻したあと）：
+
+```text
+2026-12-02T06:22:12.033000+00:00 2026/12/02/[$LATEST]38f86f41e5d84326ba638250c5d50b1a Using model: us.amazon.nova-lite-v1:0
+2026-12-02T06:22:16.259000+00:00 2026/12/02/[$LATEST]38f86f41e5d84326ba638250c5d50b1a Bedrock response: {"output": {"message": {"content": [{"text": "* `plan` は変更点を表示する\n* `apply` は変更を実行する\n* 両者は異なるアクション"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 39, "outputTokens": 30, "totalTokens": 69, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-02T06:22:16.262000+00:00 2026/12/02/[$LATEST]38f86f41e5d84326ba638250c5d50b1a REPORT RequestId: 82f084ec-49fb-4fb9-8143-c00162642f6a    Duration: 5962.19 ms    Billed Duration: 6355 ms        Memory Size: 128 MB     Max Memory Used: 92 MB  Init Duration: 391.89 ms
+```
+
+  - 回答：3 行・各 40 文字以内の条件は守れた。1・2 行目は正しいが、3 行目「両者は異なるアクション」は Micro と同じく、違いの説明になっていない行数を埋める内容だった。
+  - トークン数は入力 39・出力 30、stopReason は `end_turn`。
+  - Duration 5962.19 ms もコールドスタート（Init 391.89 ms）で、`ThrottlingException` から共有ロールへの切り替えまで約 2.6 秒を含む。切り替えてから `Bedrock response` までは約 1.6 秒。
+  - 推論の月額（20,000 回/月、この 1 回の量）：20,000 ×（39 × $0.06 + 30 × $0.24）/ 100 万 ≒ $0.19/月
+
+| 項目 | Nova Micro（変更後） | Nova Lite（変更前の設定） |
+|---|---|---|
+| 条件（3 行・各 40 文字以内） | 守れた | 守れた |
+| 3 行目の内容 | 違いの説明でない | 違いの説明でない |
+| トークン数（入力・出力） | 39・45 | 39・30 |
+| Bedrock の応答待ち（共有ロールへ切り替えてから） | 約 1.2 秒 | 約 1.6 秒 |
+| Duration（どちらもコールドスタート） | 4475.77 ms | 5962.19 ms |
+| 推論の月額（この 1 回の量 × 20,000 回） | 約 $0.15 | 約 $0.19 |
+
+  - まとめ：この質問では、回答の質に差は見えなかった（どちらも条件は守り、3 行目は中身が薄い）。Micro は出力トークンが多かったが単価が安く、月額は約 8 割になった。Duration の差の多くは `ThrottlingException` からの切り替え時間の違い（約 1.45 秒と約 2.6 秒）で、モデルの速さの差ではない。各モデル 1 回ずつで temperature が 0.7 のため、差は偶然の範囲かもしれない。
+
+- 戻し方と、戻した結果：`terraform.tfvars` の `model_id` を手で `us.amazon.nova-lite-v1:0` に書き直し、plan を作って差分を読んでから apply した。戻したあとのログで `Using model: us.amazon.nova-lite-v1:0` を確認した（上のログ）。
+  - 戻すときの plan の最後の行：（`terraform show -no-color day7.tfplan | sed ...` の結果から貼る）
 
 ### 発展1 の記録
 

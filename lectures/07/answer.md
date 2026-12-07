@@ -114,7 +114,6 @@ aws_lambda_function.chat（update in-place）
 
   - 回答：3 行・各 40 文字以内の条件は守れた。1・2 行目は正しいが、3 行目「両者でリソースの管理を効率化」は違いの説明になっておらず、行数を埋める内容だった。
   - トークン数は入力 39・出力 45、stopReason は `end_turn`。
-  - Duration 4475.77 ms はコールドスタート（Init 342.56 ms）で、最初に自分のアカウントで Bedrock を呼んで `ThrottlingException` になり、共有の Bedrock ロールに切り替えた時間（約 1.45 秒）も含む。切り替えてから `Bedrock response` までは約 1.2 秒。
   - 推論の月額（20,000 回/月、この 1 回の量）：20,000 ×（39 × $0.035 + 45 × $0.14）/ 100 万 ≒ $0.15/月
 
 "us.amazon.nova-lite-v1:0"（戻したあと）：
@@ -127,7 +126,6 @@ aws_lambda_function.chat（update in-place）
 
   - 回答：3 行・各 40 文字以内の条件は守れた。1・2 行目は正しいが、3 行目「両者は異なるアクション」は Micro と同じく、違いの説明になっていない行数を埋める内容だった。
   - トークン数は入力 39・出力 30、stopReason は `end_turn`。
-  - Duration 5962.19 ms もコールドスタート（Init 391.89 ms）で、`ThrottlingException` から共有ロールへの切り替えまで約 2.6 秒を含む。切り替えてから `Bedrock response` までは約 1.6 秒。
   - 推論の月額（20,000 回/月、この 1 回の量）：20,000 ×（39 × $0.06 + 30 × $0.24）/ 100 万 ≒ $0.19/月
 
 | 項目 | Nova Micro（変更後） | Nova Lite（変更前の設定） |
@@ -139,7 +137,7 @@ aws_lambda_function.chat（update in-place）
 | Duration（どちらもコールドスタート） | 4475.77 ms | 5962.19 ms |
 | 推論の月額（この 1 回の量 × 20,000 回） | 約 $0.15 | 約 $0.19 |
 
-  - まとめ：この質問では、回答の質に差は見えなかった（どちらも条件は守り、3 行目は中身が薄い）。Micro は出力トークンが多かったが単価が安く、月額は約 8 割になった。Duration の差の多くは `ThrottlingException` からの切り替え時間の違い（約 1.45 秒と約 2.6 秒）で、モデルの速さの差ではない。各モデル 1 回ずつで temperature が 0.7 のため、差は偶然の範囲かもしれない。
+  - まとめ：この質問では、回答の質に差は見えなかった（どちらも条件は守り、3 行目は中身が薄い）。Micro は出力トークンが多かったが単価が安く、月額は約 8 割になった。各モデル 1 回ずつで temperature が 0.7 のため、差は偶然の範囲かもしれない。
 
 - 戻し方と、戻した結果：`terraform.tfvars` の `model_id` を手で `us.amazon.nova-lite-v1:0` に書き直し、plan を作って差分を読んでから apply した。戻したあとのログで `Using model: us.amazon.nova-lite-v1:0` を確認した（上のログ）。
   - 戻すときの plan の最後の行：（`terraform show -no-color day7.tfplan | sed ...` の結果から貼る）

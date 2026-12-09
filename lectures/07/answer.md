@@ -140,7 +140,7 @@ aws_lambda_function.chat（update in-place）
   - まとめ：この質問では、回答の質に差は見えなかった（どちらも条件は守り、3 行目は中身が薄い）。Micro は出力トークンが多かったが単価が安く、月額は約 8 割になった。各モデル 1 回ずつで temperature が 0.7 のため、差は偶然の範囲かもしれない。
 
 - 戻し方と、戻した結果：`terraform.tfvars` の `model_id` を手で `us.amazon.nova-lite-v1:0` に書き直し、plan を作って差分を読んでから apply した。戻したあとのログで `Using model: us.amazon.nova-lite-v1:0` を確認した（上のログ）。
-  - 戻すときの plan の最後の行：（`terraform show -no-color day7.tfplan | sed ...` の結果から貼る）
+  - 戻すときの plan の最後の行：`Plan: 0 to add, 1 to change, 0 to destroy.`（`aws_lambda_function.chat` の `MODEL_ID` が `"us.amazon.nova-micro-v1:0" -> "us.amazon.nova-lite-v1:0"` に変わる 1 件だけ）
 
 ### 発展1 の記録
 
